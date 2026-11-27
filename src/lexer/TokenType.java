@@ -11,7 +11,7 @@ public enum TokenType {
     MAT, INT, FLOAT, BOOL, CMPLX,
 
     // control structures
-    IF, FOR, WHILE,
+    IF, ELSE, FOR, WHILE,
 
     // booleans
     TRUE, FALSE,

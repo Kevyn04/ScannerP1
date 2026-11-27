@@ -32,6 +32,7 @@ public class Lexer {
         KEYWORDS.put("cmplx", TokenType.CMPLX);
 
         KEYWORDS.put("if", TokenType.IF);
+        KEYWORDS.put("else", TokenType.ELSE);
         KEYWORDS.put("for", TokenType.FOR);
         KEYWORDS.put("while", TokenType.WHILE);
 
