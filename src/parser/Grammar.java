@@ -32,116 +32,152 @@ public class Grammar {
         }
     }
 
-    private static final String[] RULES = {
-            //program and statement list
-            "P -> SL EOF",
-            "SL -> ST SL | ε",
-            "ST -> DECL | ASGNST | IFST | WST | FST | FUNCST",
-            "DECL -> IDEC | FDEC | BDEC | MDEC | CDEC",
-
-            //assignment
-            //CHANGED from our submitted CFG: The old ASGNST had four alternatives that all began
-            //with "id =" so one token could not choose between them.
-            //Now ASGNST reads "id =" once, and the new nonterminal ASGNRHS
-            //(assignment right-hand side) chooses using the token after "=": an expression,
-            //a matrix function (trans/inv/rand), or true/false.
-            "ASGNST -> ID ASSIGN ASGNRHS",
-            "ASGNRHS -> EXPR | MEXPRFUNC | TRUE | FALSE",
-
-            //int
-            "IDEC -> INT ID IINIT",
-            "IINIT -> ASSIGN EXPR | ε",
-
-            //float
-            "FDEC -> FLOAT ID FINIT",
-            "FINIT -> ASSIGN EXPR | ε",
-
-            //bool
-            //CHANGED from submitted CFG: The old BINIT had two alternatives that both began
-            //with "=". Now BINIT reads "=" once, and the new nonterminal BVAL (bool value)
-            //chooses between true and false.
-            "BDEC -> BOOL ID BINIT",
-            "BINIT -> ASSIGN BVAL | ε",
-            "BVAL -> TRUE | FALSE",
-
-            //matrix
-            // CHANGED from the original CFG (three spots):
-            //1. MINIT: the old alternatives both began with "=". Now MINIT
-            //reads "=" once and the NEW nonterminal MRHS (matrix right-hand side) chooses
-            //between a matrix literal and a matrix expression.
-            //2. ROWS: the old ROWS had two alternatives that both began with
-            //a ROW. Now ROWS reads one ROW, and the new nonterminal ROWST (rows tail) decides
-            //whether a "," and more rows follow, or if the list ends (ε).
-            //3. ROW: the old ROW  had the same problem but with MATNUM. Now ROW reads one
-            //MATNUM, and the NEW nonterminal ROWX (rest of row) decides whether more numbers
-            //follow or the row ends (ε).
-            "MDEC -> MAT ID MINIT",
-            "MINIT -> ASSIGN MRHS | ε",
-            "MRHS -> LBRACKET ROWS RBRACKET | MEXPR",
-            "ROWS -> ROW ROWST",
-            "ROWST -> COMMA ROWS | ε",
-            "ROW -> MATNUM ROWX",
-            "ROWX -> ROW | ε",
-            "MATNUM -> NUM | MINUS NUM",
-
-            //complex
-            "CDEC -> CMPLX ID CINIT",
-            "CINIT -> ASSIGN LPAREN NUM COMMA NUM RPAREN | ε",
-
-            //control statements
-            "IFST -> IF LPAREN COND RPAREN LBRACE SL RBRACE ELSEST",
-            "ELSEST -> ELSE LBRACE SL RBRACE | ε",
-            "WST -> WHILE LPAREN COND RPAREN LBRACE SL RBRACE",
-            "FST -> FOR LPAREN ID ASSIGN EXPR RANGE EXPR RPAREN LBRACE SL RBRACE",
-
-            //condition
-            //CHANGED from the original CFG. The old COND  had two alternatives that could both begin
-            //with "id", since an expression can start with an id.
-            //Now COND reads an EXPR first, and the new nonterminal CONDT (condition tail) decides
-            //whether a comparison such as "< 3" follows. With ε, a bare variable like if (flag)
-            //still works. For example, "if (3 + 4)"  now passes the parser.
-            //rejecting it would be a semantic check, not a syntax check.
-            "COND -> EXPR CONDT | TRUE | FALSE",
-            "CONDT -> ROP EXPR | ε",
-            "ROP -> LT | LE | GT | GE | EQ | NEQ",
-
-            //expressions
-            "EXPR -> TR TL",
-            "TL -> AOP TR TL | ε",
-            "TR -> FC FL",
-            "FL -> MOP FC FL | ε",
-            "FC -> LPAREN EXPR RPAREN | ID | NUM | FUNC | MINUS FC",
-            "AOP -> PLUS | MINUS",
-            "MOP -> STAR | SLASH",
-
-            //built-in functions
-            "FUNC -> LEN LPAREN MEXPR RPAREN | DET LPAREN MEXPR RPAREN | SQRT LPAREN EXPR RPAREN",
-
-            //CHANGED from the submitted CFG: MEXPR used to list trans/inv/rand, which
-            //duplicated MEXPRFUNC. Now they are defined once, in MEXPRFUNC Same language.
-            "MEXPR -> ID | MEXPRFUNC",
-            "FUNCST -> FUNC | MEXPRFUNC",
-            "MEXPRFUNC -> TRANS LPAREN MEXPR RPAREN | INV LPAREN MEXPR RPAREN | RAND LPAREN EXPR COMMA EXPR RPAREN",
-    };
-
     private final List<Production> productions = new ArrayList<>();
     private final Set<String> nonterminals = new LinkedHashSet<>();
 
-    //turns the text rules above into Production objects
+    //adds one production: the left side, then the symbols of the right side (no symbols = ε)
+    private void add(String lhs, String... rhs) {
+        nonterminals.add(lhs);
+        productions.add(new Production(lhs, Arrays.asList(rhs)));
+    }
+
+    //our productions
     public Grammar() {
-        for (String rule : RULES) {
-            String[] sides = rule.split("->");
-            String lhs = sides[0].trim();
-            nonterminals.add(lhs);
-            for (String alternative : sides[1].split("\\|")) {
-                alternative = alternative.trim();
-                List<String> rhs = new ArrayList<>();
-                if (!alternative.equals("ε")) {
-                    rhs.addAll(Arrays.asList(alternative.split("\\s+")));
-                }
-                productions.add(new Production(lhs, rhs));
-            }
-        }
+        //program and statement list
+        add("P", "SL", "EOF");
+        add("SL", "ST", "SL");
+        add("SL");
+        add("ST", "DECL");
+        add("ST", "ASGNST");
+        add("ST", "IFST");
+        add("ST", "WST");
+        add("ST", "FST");
+        add("ST", "FUNCST");
+        add("DECL", "IDEC");
+        add("DECL", "FDEC");
+        add("DECL", "BDEC");
+        add("DECL", "MDEC");
+        add("DECL", "CDEC");
+
+        //assignment
+        //CHANGED from our submitted CFG: The old ASGNST had four alternatives that all began
+        //with "id =" so one token could not choose between them.
+        //Now ASGNST reads "id =" once, and the new nonterminal ASGNRHS
+        //(assignment right-hand side) chooses using the token after "=": an expression,
+        //a matrix function (trans/inv/rand), or true/false.
+        add("ASGNST", "ID", "ASSIGN", "ASGNRHS");
+        add("ASGNRHS", "EXPR");
+        add("ASGNRHS", "MEXPRFUNC");
+        add("ASGNRHS", "TRUE");
+        add("ASGNRHS", "FALSE");
+
+        //int
+        add("IDEC", "INT", "ID", "IINIT");
+        add("IINIT", "ASSIGN", "EXPR");
+        add("IINIT");
+
+        //float
+        add("FDEC", "FLOAT", "ID", "FINIT");
+        add("FINIT", "ASSIGN", "EXPR");
+        add("FINIT");
+
+        //bool
+        //CHANGED from submitted CFG: The old BINIT had two alternatives that both began
+        //with "=". Now BINIT reads "=" once, and the new nonterminal BVAL (bool value)
+        //chooses between true and false.
+        add("BDEC", "BOOL", "ID", "BINIT");
+        add("BINIT", "ASSIGN", "BVAL");
+        add("BINIT");
+        add("BVAL", "TRUE");
+        add("BVAL", "FALSE");
+
+        //matrix
+        //CHANGED from the original CFG (three spots):
+        //1. MINIT: the old alternatives both began with "=". Now MINIT
+        //reads "=" once and the NEW nonterminal MRHS (matrix right-hand side) chooses
+        //between a matrix literal and a matrix expression.
+        //2. ROWS: the old ROWS had two alternatives that both began with
+        //a ROW. Now ROWS reads one ROW, and the new nonterminal ROWST (rows tail) decides
+        //whether a "," and more rows follow, or if the list ends (ε).
+        //3. ROW: the old ROW  had the same problem but with MATNUM. Now ROW reads one
+        //MATNUM, and the NEW nonterminal ROWX (rest of row) decides whether more numbers
+        //follow or the row ends (ε).
+        add("MDEC", "MAT", "ID", "MINIT");
+        add("MINIT", "ASSIGN", "MRHS");
+        add("MINIT");
+        add("MRHS", "LBRACKET", "ROWS", "RBRACKET");
+        add("MRHS", "MEXPR");
+        add("ROWS", "ROW", "ROWST");
+        add("ROWST", "COMMA", "ROWS");
+        add("ROWST");
+        add("ROW", "MATNUM", "ROWX");
+        add("ROWX", "ROW");
+        add("ROWX");
+        add("MATNUM", "NUM");
+        add("MATNUM", "MINUS", "NUM");
+
+        //complex
+        add("CDEC", "CMPLX", "ID", "CINIT");
+        add("CINIT", "ASSIGN", "LPAREN", "NUM", "COMMA", "NUM", "RPAREN");
+        add("CINIT");
+
+        //control statements
+        add("IFST", "IF", "LPAREN", "COND", "RPAREN", "LBRACE", "SL", "RBRACE", "ELSEST");
+        add("ELSEST", "ELSE", "LBRACE", "SL", "RBRACE");
+        add("ELSEST");
+        add("WST", "WHILE", "LPAREN", "COND", "RPAREN", "LBRACE", "SL", "RBRACE");
+        add("FST", "FOR", "LPAREN", "ID", "ASSIGN", "EXPR", "RANGE", "EXPR", "RPAREN", "LBRACE", "SL", "RBRACE");
+
+        //condition
+        //CHANGED from the original CFG. The old COND  had two alternatives that could both begin
+        //with "id", since an expression can start with an id.
+        //Now COND reads an EXPR first, and the new nonterminal CONDT (condition tail) decides
+        //whether a comparison such as "< 3" follows. With ε, a bare variable like if (flag)
+        //still works. For example, "if (3 + 4)"  now passes the parser.
+        //rejecting it would be a semantic check, not a syntax check.
+        add("COND", "EXPR", "CONDT");
+        add("COND", "TRUE");
+        add("COND", "FALSE");
+        add("CONDT", "ROP", "EXPR");
+        add("CONDT");
+        add("ROP", "LT");
+        add("ROP", "LE");
+        add("ROP", "GT");
+        add("ROP", "GE");
+        add("ROP", "EQ");
+        add("ROP", "NEQ");
+
+        //expressions
+        add("EXPR", "TR", "TL");
+        add("TL", "AOP", "TR", "TL");
+        add("TL");
+        add("TR", "FC", "FL");
+        add("FL", "MOP", "FC", "FL");
+        add("FL");
+        add("FC", "LPAREN", "EXPR", "RPAREN");
+        add("FC", "ID");
+        add("FC", "NUM");
+        add("FC", "FUNC");
+        add("FC", "MINUS", "FC");
+        add("AOP", "PLUS");
+        add("AOP", "MINUS");
+        add("MOP", "STAR");
+        add("MOP", "SLASH");
+
+        //built-in functions
+        add("FUNC", "LEN", "LPAREN", "MEXPR", "RPAREN");
+        add("FUNC", "DET", "LPAREN", "MEXPR", "RPAREN");
+        add("FUNC", "SQRT", "LPAREN", "EXPR", "RPAREN");
+
+        //CHANGED from the submitted CFG: MEXPR used to list trans/inv/rand, which
+        //duplicated MEXPRFUNC. Now they are defined once in MEXPRFUNC.
+        add("MEXPR", "ID");
+        add("MEXPR", "MEXPRFUNC");
+        add("FUNCST", "FUNC");
+        add("FUNCST", "MEXPRFUNC");
+        add("MEXPRFUNC", "TRANS", "LPAREN", "MEXPR", "RPAREN");
+        add("MEXPRFUNC", "INV", "LPAREN", "MEXPR", "RPAREN");
+        add("MEXPRFUNC", "RAND", "LPAREN", "EXPR", "COMMA", "EXPR", "RPAREN");
     }
 
     public List<Production> getProductions() {
