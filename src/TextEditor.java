@@ -1,9 +1,8 @@
 import lexer.Lexer;
 import lexer.Token;
+import parser.Parser;
 import parser.Node;
 import parser.ParseException;
-
-//import parser.Parser; uncomment this and the try-catch part of parsecurrenttext() method below when parser class done ******************
 
 import javax.swing.*;
 import javax.swing.event.UndoableEditEvent;
@@ -39,7 +38,7 @@ public class TextEditor extends JFrame {
     private boolean dirty = false;
 
     public TextEditor() {
-        super("ScannerP1 Text Editor - Untitled");
+        super("MatrixLang Text Editor - Untitled");
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         setSize(900, 650);
         setLocationRelativeTo(null);
@@ -158,7 +157,7 @@ public class TextEditor extends JFrame {
 
     private void newFile() {
         if (!confirmDiscardUnsaved()) return;
-        setTitle("ScannerP1 Text Editor - Untitled");
+        setTitle("MatrixLang Text Editor - Untitled");
         textArea.setText("");
         undoManager.discardAllEdits();
         currentFile = null;
@@ -280,14 +279,14 @@ public class TextEditor extends JFrame {
             messageArea.setCaretPosition(0);
             return;
         }
-        /*
+
         try {
             Node tree = new Parser(tokens).parse();
             messageArea.setText("Parse successful: no syntax errors.\n\nParse tree:\n" + tree.toTreeString());
         } catch (ParseException ex) {
             messageArea.setText(ex.getMessage());
         }
-        */
+
         messageArea.setCaretPosition(0);
     }
 
@@ -300,7 +299,7 @@ public class TextEditor extends JFrame {
     private void setDirty(boolean dirty) {
         this.dirty = dirty;
         String name = (currentFile != null) ? currentFile.getName() : "Untitled";
-        setTitle("ScannerP1 Text Editor - " + name + (dirty ? " *" : ""));
+        setTitle("MatrixLang Text Editor - " + name + (dirty ? " *" : ""));
     }
 
     // asks to discard unsaved changes, returns false if the user cancels

@@ -36,20 +36,40 @@ public class Node {
         return this;
     }
 
-    //indented text version of the tree that goes in the message area
-    //0 is starting depth representing we are at root
+    // indented text version of the tree that goes in the message area
+    // start at the root with no indentation or branch
     public String toTreeString() {
         StringBuilder sb = new StringBuilder();
-        build(sb, 0);
+        build(sb, "", "", true);
         return sb.toString();
     }
 
-    //Writes this node's label (plus its text if it's a token), indented two spaces per level of depth.
+    //Writes this node's label (plus its text if it's a token), with indentation and a branch.
     //then it recursively calls itself on each child one level deeper
-    private void build(StringBuilder sb, int depth) {
-        sb.append("  ".repeat(depth)).append(label);
+    private void build(StringBuilder sb, String prefix, String branch, boolean isLast) {
+        sb.append(prefix).append(branch).append(label);
         if (lexeme != null) sb.append("  '").append(lexeme).append("'");
         sb.append('\n');
-        for (Node child : children) child.build(sb, depth + 1);
+
+        String childPrefix = prefix;
+
+        // keep vertical line going if the node has more siblings
+        if (!branch.isEmpty()) {
+            if (isLast) {
+                childPrefix += "    ";
+            } else {
+                childPrefix += "│   ";
+            }
+        }
+
+        for (int i = 0; i < children.size(); i++) {
+            boolean lastChild = i == children.size() - 1;
+
+            if (lastChild) {
+                children.get(i).build(sb, childPrefix, "└── ", true);
+            } else {
+                children.get(i).build(sb, childPrefix, "├── ", false);
+            }
+        }
     }
 }
