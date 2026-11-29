@@ -1,5 +1,9 @@
 import lexer.Lexer;
 import lexer.Token;
+import parser.Node;
+import parser.ParseException;
+
+//import parser.Parser; uncomment this and the try-catch part of parsecurrenttext() method below when parser class done ******************
 
 import javax.swing.*;
 import javax.swing.event.UndoableEditEvent;
@@ -25,6 +29,9 @@ import java.util.List;
 public class TextEditor extends JFrame {
 
     private final JTextArea textArea = new JTextArea();
+    //the parser's message area showing the parse tree or the syntax error
+    private final JTextArea messageArea = new JTextArea();
+
     private final UndoManager undoManager = new UndoManager();
     private final JFileChooser fileChooser = new JFileChooser();
 
@@ -60,7 +67,19 @@ public class TextEditor extends JFrame {
 
         setJMenuBar(buildMenuBar());
         add(buildToolBar(), BorderLayout.NORTH);
-        add(new JScrollPane(textArea), BorderLayout.CENTER);
+
+        //this puts the editor on top and the parser's message area underneath
+        messageArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        messageArea.setEditable(false);
+        messageArea.setLineWrap(true);
+        messageArea.setMargin(new Insets(5,5,5,5));
+        JScrollPane messageScroll = new JScrollPane(messageArea);
+        messageScroll.setBorder(BorderFactory.createTitledBorder("Parser Messages"));
+        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, new JScrollPane(textArea), messageScroll);
+        split.setResizeWeight(0.65);
+        add(split, BorderLayout.CENTER);
+
+
 
         // gotta override the close button too or it just closes without asking
         // about unsaved changes, DO_NOTHING_ON_CLOSE above + this combo is what does it
@@ -95,6 +114,8 @@ public class TextEditor extends JFrame {
 
         JMenu toolsMenu = new JMenu("Tools");
         toolsMenu.add(menuItem("Tokenize (MatrixLang Scanner)", e -> tokenizeCurrentText()));
+        toolsMenu.add(menuItem("Parse (MatrixLang Parser)", e -> parseCurrentText()));
+
 
         menuBar.add(fileMenu);
         menuBar.add(editMenu);
@@ -117,6 +138,7 @@ public class TextEditor extends JFrame {
         toolBar.add(toolButton("Redo", e -> redo()));
         toolBar.addSeparator();
         toolBar.add(toolButton("Tokenize", e -> tokenizeCurrentText()));
+        toolBar.add(toolButton("Parse", e -> parseCurrentText()));
         return toolBar;
     }
 
@@ -240,6 +262,35 @@ public class TextEditor extends JFrame {
             JOptionPane.PLAIN_MESSAGE
         );
     }
+
+    //runs the scanner then the parser on whatever text is currently in the editor
+    //shows the result in the parser's message area
+    private void parseCurrentText() {
+        Lexer lexer = new Lexer(textArea.getText());
+        List<Token> tokens = lexer.scanTokens();
+
+        //characters the scanner cant recognize never become tokens so the parser wouldn't see them.
+        //report them and stop instead of parsing a partial program
+        if (!lexer.getErrors().isEmpty()) {
+            StringBuilder sb = new StringBuilder("Cannot parse: the scanner found invalid characters.\n");
+            for (String err : lexer.getErrors()) {
+                sb.append(err).append('\n');
+            }
+            messageArea.setText(sb.toString());
+            messageArea.setCaretPosition(0);
+            return;
+        }
+        /*
+        try {
+            Node tree = new Parser(tokens).parse();
+            messageArea.setText("Parse successful: no syntax errors.\n\nParse tree:\n" + tree.toTreeString());
+        } catch (ParseException ex) {
+            messageArea.setText(ex.getMessage());
+        }
+        */
+        messageArea.setCaretPosition(0);
+    }
+
 
     private void markDirty() {
         setDirty(true);
