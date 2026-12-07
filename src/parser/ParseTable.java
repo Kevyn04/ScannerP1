@@ -42,6 +42,8 @@ public class ParseTable {
     public Set<String> firstOf(List<String> symbols) {
         Set<String> result = new LinkedHashSet<>();
         for (String s : symbols) {
+            //action symbols match no token, they are invisible to FIRST/FOLLOW
+            if (Grammar.isAction(s)) continue;
             if (isTerminal(s)) {
                 result.add(s);
                 return result;
@@ -78,7 +80,7 @@ public class ParseTable {
             for (Grammar.Production p : grammar.getProductions()) {
                 for (int i = 0; i < p.rhs.size(); i++) {
                     String b = p.rhs.get(i);
-                    if (isTerminal(b)) continue;
+                    if (isTerminal(b) || Grammar.isAction(b)) continue;
                     Set<String> restFirst = firstOf(p.rhs.subList(i + 1, p.rhs.size()));
                     for (String t : restFirst) {
                         if (!t.equals(EPS) && follow.get(b).add(t)) changed = true;
