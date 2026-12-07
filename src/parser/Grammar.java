@@ -16,6 +16,17 @@ public class Grammar {
 
     public static final String START = "P";
 
+    //action symbols (Project 4). they start with # and are not tokens or nonterminals:
+    //when the parser pops one it runs code to build the symbol table instead of matching a token
+    //#decl   = end of a declaration, add the name to the symbol table
+    //#enter  = a { block starts, open a new scope
+    //#exit   = the block's } was read, close the scope
+    //#forvar = add a for loop's variable to the loop's scope
+    //the parse table skips them when it works out FIRST/FOLLOW
+    public static boolean isAction(String symbol) {
+        return symbol.startsWith("#");
+    }
+
     //one production, for ex.  SL -> ST SL   (an empty rhs means ε)
     public static class Production {
         public final String lhs;
