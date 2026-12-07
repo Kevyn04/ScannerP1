@@ -1,6 +1,8 @@
 package lexer;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,8 +62,9 @@ public class Lexer {
     private int tokenLine = 1;
     private int tokenCol = 1;
 
-    // how many [ ] we're inside of, matrices treat whitespace as an element separator
-    private int bracketDepth = 0;
+    //one entry per open [ : true if it starts a matrix literal like [1 2, 3 4],
+    //false if it is an index like a[3] (a [ right after an id is always an index).
+    private final Deque<Boolean> brackets = new ArrayDeque<>();
 
     public Lexer(String source) {
         this.source = source;
@@ -105,8 +108,12 @@ public class Lexer {
             case ')': addToken(TokenType.RPAREN); break;
             case '{': addToken(TokenType.LBRACE); break;
             case '}': addToken(TokenType.RBRACE); break;
-            case '[': bracketDepth++; addToken(TokenType.LBRACKET); break;
-            case ']': if (bracketDepth > 0) bracketDepth--; addToken(TokenType.RBRACKET); break;
+            case '[':
+                boolean isIndex = !tokens.isEmpty() && tokens.get(tokens.size() - 1).type == TokenType.ID;
+                brackets.push(!isIndex);
+                addToken(TokenType.LBRACKET);
+                break;
+            case ']': if (!brackets.isEmpty()) brackets.pop(); addToken(TokenType.RBRACKET); break;
             case ',': addToken(TokenType.COMMA); break;
             case ';': addToken(TokenType.SEMICOLON); break;
             case '+': addToken(TokenType.PLUS); break;
@@ -174,7 +181,8 @@ public class Lexer {
         switch (tokens.get(tokens.size() - 1).type) {
             case ID: case NUM: case TRUE: case FALSE: case RPAREN: case RBRACKET:
                 boolean spaceBefore = start > 0 && isWhitespace(source.charAt(start - 1));
-                return bracketDepth > 0 && spaceBefore;
+                boolean inMatrixLiteral = !brackets.isEmpty() && brackets.peek();
+                return inMatrixLiteral && spaceBefore;
             default:
                 return true; // after =, (, [, comma, an operator etc. it can only be negation
         }

@@ -155,10 +155,17 @@ public class Grammar {
         add("FL", "MOP", "FC", "FL");
         add("FL");
         add("FC", "LPAREN", "EXPR", "RPAREN");
-        add("FC", "ID");
+        //CHANGED for Project 4: an id in an expression can now be indexed for ex. a[3] or a[1, 2]
+        //this is needed so the semantic analyzer can check array indices at compile time
+        //IDX (index) is ε for a plain variable, IDXT (index tail) allows a second index for row, col.
+        add("FC", "ID", "IDX");
         add("FC", "NUM");
         add("FC", "FUNC");
         add("FC", "MINUS", "FC");
+        add("IDX", "LBRACKET", "EXPR", "IDXT", "RBRACKET");
+        add("IDX");
+        add("IDXT", "COMMA", "EXPR");
+        add("IDXT");
         add("AOP", "PLUS");
         add("AOP", "MINUS");
         add("MOP", "STAR");

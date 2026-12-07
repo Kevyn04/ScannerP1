@@ -12,6 +12,9 @@ public class Node {
     //Lexeme text is null for non-terminals. they have no text of their own.
     public final String label;
     public final String lexeme;
+    //source line of the token to be used by the semantic analyzer for error messages
+    //-1 for non-terminals, use getLine() to get the line of the first token under them
+    public final int line;
     public final List<Node> children = new ArrayList<>();
 
     //for non-terminal nodes
@@ -21,8 +24,25 @@ public class Node {
 
     //Makes a node with text for token leaves for ex. new Node("ID", "x").
     public Node(String label, String lexeme) {
+        this(label, lexeme, -1);
+    }
+
+    //Makes a token leaf that also remembers its source line for ex. new Node("ID", "x", 4)
+    public Node(String label, String lexeme, int line) {
         this.label = label;
         this.lexeme = lexeme;
+        this.line = line;
+    }
+
+    //line of this node. for a non-terminal it is the line of the first token under it
+    //returns -1 if there are no tokens under it (only ε)
+    public int getLine() {
+        if (line != -1) return line;
+        for (Node child : children) {
+            int l = child.getLine();
+            if (l != -1) return l;
+        }
+        return -1;
     }
 
     //empty production, nothing node

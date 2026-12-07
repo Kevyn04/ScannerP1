@@ -73,14 +73,14 @@ public class Parser {
                 }
             } else {
                 if (!symbol.equals(tokenType)) throw new ParseException(currToken, symbol);
-                entry.parent.add(new Node(symbol, currToken.lexeme));
+                entry.parent.add(new Node(symbol, currToken.lexeme, currToken.line));
                 position++;
             }
         }
 
         // check for any unprocessed tokens
         if (position != tokens.size()) throw new ParseException(tokens.get(position), "end of input");
-        
+
         return root;
     }
 }
