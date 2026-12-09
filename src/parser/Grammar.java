@@ -83,12 +83,13 @@ public class Grammar {
         add("ASGNRHS", "FALSE");
 
         //int
-        add("IDEC", "INT", "ID", "IINIT");
+        //#decl goes at the end so the type, name and value are already parsed when we add it to the ST
+        add("IDEC", "INT", "ID", "IINIT", "#decl");
         add("IINIT", "ASSIGN", "EXPR");
         add("IINIT");
 
         //float
-        add("FDEC", "FLOAT", "ID", "FINIT");
+        add("FDEC", "FLOAT", "ID", "FINIT", "#decl");
         add("FINIT", "ASSIGN", "EXPR");
         add("FINIT");
 
@@ -96,7 +97,7 @@ public class Grammar {
         //CHANGED from submitted CFG: The old BINIT had two alternatives that both began
         //with "=". Now BINIT reads "=" once, and the new nonterminal BVAL (bool value)
         //chooses between true and false.
-        add("BDEC", "BOOL", "ID", "BINIT");
+        add("BDEC", "BOOL", "ID", "BINIT", "#decl");
         add("BINIT", "ASSIGN", "BVAL");
         add("BINIT");
         add("BVAL", "TRUE");
@@ -113,7 +114,7 @@ public class Grammar {
         //3. ROW: the old ROW  had the same problem but with MATNUM. Now ROW reads one
         //MATNUM, and the NEW nonterminal ROWX (rest of row) decides whether more numbers
         //follow or the row ends (ε).
-        add("MDEC", "MAT", "ID", "MINIT");
+        add("MDEC", "MAT", "ID", "MINIT", "#decl");
         add("MINIT", "ASSIGN", "MRHS");
         add("MINIT");
         add("MRHS", "LBRACKET", "ROWS", "RBRACKET");
@@ -128,16 +129,19 @@ public class Grammar {
         add("MATNUM", "MINUS", "NUM");
 
         //complex
-        add("CDEC", "CMPLX", "ID", "CINIT");
+        add("CDEC", "CMPLX", "ID", "CINIT", "#decl");
         add("CINIT", "ASSIGN", "LPAREN", "NUM", "COMMA", "NUM", "RPAREN");
         add("CINIT");
 
         //control statements
-        add("IFST", "IF", "LPAREN", "COND", "RPAREN", "LBRACE", "SL", "RBRACE", "ELSEST");
-        add("ELSEST", "ELSE", "LBRACE", "SL", "RBRACE");
+        //CHANGED for Project 4: added #enter after every { and #exit after every } for the scopes
+        //for loop also has #forvar so the loop variable goes in the loops scope not the outer one
+        add("IFST", "IF", "LPAREN", "COND", "RPAREN", "LBRACE", "#enter", "SL", "RBRACE", "#exit", "ELSEST");
+        add("ELSEST", "ELSE", "LBRACE", "#enter", "SL", "RBRACE", "#exit");
         add("ELSEST");
-        add("WST", "WHILE", "LPAREN", "COND", "RPAREN", "LBRACE", "SL", "RBRACE");
-        add("FST", "FOR", "LPAREN", "ID", "ASSIGN", "EXPR", "RANGE", "EXPR", "RPAREN", "LBRACE", "SL", "RBRACE");
+        add("WST", "WHILE", "LPAREN", "COND", "RPAREN", "LBRACE", "#enter", "SL", "RBRACE", "#exit");
+        add("FST", "FOR", "LPAREN", "ID", "ASSIGN", "EXPR", "RANGE", "EXPR", "RPAREN",
+                "LBRACE", "#enter", "#forvar", "SL", "RBRACE", "#exit");
 
         //condition
         //CHANGED from the original CFG. The old COND  had two alternatives that could both begin
