@@ -1,5 +1,7 @@
 package parser;
 
+import semantic.Symbol;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,6 +18,15 @@ public class Node {
     //-1 for non-terminals, use getLine() to get the line of the first token under them
     public final int line;
     public final List<Node> children = new ArrayList<>();
+
+    //Project 4 stuff, the parser only fills these in on ID leaves (null / -1 everywhere else)
+    //openBlocks = blocks that were open when the id was read, innermost first (for the scope check)
+    //position = index of the token in the token list, so we can tell if a use comes before the declaration
+    //decl = if this id is the name being declared, the symbol table entry it made
+    //(null if its just a use, or if it was a redeclaration)
+    public List<Integer> openBlocks;
+    public int position = -1;
+    public Symbol.Binding decl;
 
     //for non-terminal nodes
     public Node(String label) {
