@@ -3,8 +3,8 @@ import lexer.Token;
 import parser.Parser;
 import parser.Node;
 import parser.ParseException;
-//import semantic.SemanticAnalyzer;  UNCOMMENT ONCE SEMANTIC CLASSES ARE DONE
-//import semantic.SemanticError;    UNCOMMENT ONCE SEMANTIC CLASSES ARE DONE
+import semantic.SemanticAnalyzer;
+import semantic.SemanticError;
 import javax.swing.*;
 import javax.swing.event.UndoableEditEvent;
 import javax.swing.event.UndoableEditListener;
@@ -288,14 +288,14 @@ public class TextEditor extends JFrame {
             Node tree = parser.parse();
 
             //semantic analyzer will run right after the parser using the symbol table the parser built
-            //List<SemanticError> errors = new SemanticAnalyzer(tree, parser.getSymbolTable()).analyze();  UNCOMMENT ONCE SEMANTIC CLASSES ARE DONE
+            List<SemanticError> errors = new SemanticAnalyzer(parser.getSymbolTable()).analyze(tree);
 
             //output format: symbol table first, then the semantic errors (if any)
             StringBuilder sb = new StringBuilder("Parse successful: no syntax errors.\n\n");
             sb.append("SYMBOL TABLE\n");
             sb.append(parser.getSymbolTable());
             sb.append('\n');
-            /* UNCOMMENT ONCE SEMANTIC CLASSES ARE DONE
+
             if (errors.isEmpty()) {
                 sb.append("No semantic errors.\n");
             } else {
@@ -304,7 +304,7 @@ public class TextEditor extends JFrame {
                     sb.append(err).append('\n');
                 }
             }
-            */
+
             messageArea.setText(sb.toString());
         } catch (ParseException ex) {
             messageArea.setText(ex.getMessage());
