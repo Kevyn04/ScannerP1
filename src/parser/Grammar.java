@@ -79,6 +79,7 @@ public class Grammar {
         add("ASGNST", "ID", "ASSIGN", "ASGNRHS");
         add("ASGNRHS", "EXPR");
         add("ASGNRHS", "MEXPRFUNC");
+        add("ASGNRHS", "LBRACKET", "ROWS", "RBRACKET");
         add("ASGNRHS", "TRUE");
         add("ASGNRHS", "FALSE");
 
