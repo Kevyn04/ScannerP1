@@ -3,7 +3,8 @@ import lexer.Token;
 import parser.Parser;
 import parser.Node;
 import parser.ParseException;
-
+//import semantic.SemanticAnalyzer;  UNCOMMENT ONCE SEMANTIC CLASSES ARE DONE
+//import semantic.SemanticError;    UNCOMMENT ONCE SEMANTIC CLASSES ARE DONE
 import javax.swing.*;
 import javax.swing.event.UndoableEditEvent;
 import javax.swing.event.UndoableEditListener;
@@ -70,10 +71,10 @@ public class TextEditor extends JFrame {
         //this puts the editor on top and the parser's message area underneath
         messageArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
         messageArea.setEditable(false);
-        messageArea.setLineWrap(true);
+        messageArea.setLineWrap(false); //will keep symbol table columns lined up
         messageArea.setMargin(new Insets(5,5,5,5));
         JScrollPane messageScroll = new JScrollPane(messageArea);
-        messageScroll.setBorder(BorderFactory.createTitledBorder("Parser Messages"));
+        messageScroll.setBorder(BorderFactory.createTitledBorder("Messages: Symbol Table and Semantic Errors"));
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, new JScrollPane(textArea), messageScroll);
         split.setResizeWeight(0.65);
         add(split, BorderLayout.CENTER);
@@ -114,6 +115,7 @@ public class TextEditor extends JFrame {
         JMenu toolsMenu = new JMenu("Tools");
         toolsMenu.add(menuItem("Tokenize (MatrixLang Scanner)", e -> tokenizeCurrentText()));
         toolsMenu.add(menuItem("Parse (MatrixLang Parser)", e -> parseCurrentText()));
+        toolsMenu.add(menuItem("Show Parse Tree", e -> showParseTree()));
 
 
         menuBar.add(fileMenu);
@@ -138,6 +140,7 @@ public class TextEditor extends JFrame {
         toolBar.addSeparator();
         toolBar.add(toolButton("Tokenize", e -> tokenizeCurrentText()));
         toolBar.add(toolButton("Parse", e -> parseCurrentText()));
+        toolBar.add(toolButton("Parse Tree", e -> showParseTree()));
         return toolBar;
     }
 
@@ -255,10 +258,10 @@ public class TextEditor extends JFrame {
         resultArea.setWrapStyleWord(false);
 
         JOptionPane.showMessageDialog(
-            this,
-            new JScrollPane(resultArea),
-            "MatrixLang Tokens",
-            JOptionPane.PLAIN_MESSAGE
+                this,
+                new JScrollPane(resultArea),
+                "MatrixLang Tokens",
+                JOptionPane.PLAIN_MESSAGE
         );
     }
 
@@ -281,8 +284,28 @@ public class TextEditor extends JFrame {
         }
 
         try {
-            Node tree = new Parser(tokens).parse();
-            messageArea.setText("Parse successful: no syntax errors.\n\nParse tree:\n" + tree.toTreeString());
+            Parser parser = new Parser(tokens);
+            Node tree = parser.parse();
+
+            //semantic analyzer will run right after the parser using the symbol table the parser built
+            //List<SemanticError> errors = new SemanticAnalyzer(tree, parser.getSymbolTable()).analyze();  UNCOMMENT ONCE SEMANTIC CLASSES ARE DONE
+
+            //output format: symbol table first, then the semantic errors (if any)
+            StringBuilder sb = new StringBuilder("Parse successful: no syntax errors.\n\n");
+            sb.append("SYMBOL TABLE\n");
+            sb.append(parser.getSymbolTable());
+            sb.append('\n');
+            /* UNCOMMENT ONCE SEMANTIC CLASSES ARE DONE
+            if (errors.isEmpty()) {
+                sb.append("No semantic errors.\n");
+            } else {
+                sb.append("SEMANTIC ERRORS (").append(errors.size()).append(")\n");
+                for (SemanticError err : errors) {
+                    sb.append(err).append('\n');
+                }
+            }
+            */
+            messageArea.setText(sb.toString());
         } catch (ParseException ex) {
             messageArea.setText(ex.getMessage());
         }
@@ -290,6 +313,31 @@ public class TextEditor extends JFrame {
         messageArea.setCaretPosition(0);
     }
 
+
+    //parse tree used to go in the message area, now that spot is for the symbol table and
+    //semantic errors, so the tree gets its own popup like tokens do
+    private void showParseTree() {
+        Lexer lexer = new Lexer(textArea.getText());
+        List<Token> tokens = lexer.scanTokens();
+
+        String text;
+        if (!lexer.getErrors().isEmpty()) {
+            text = "Cannot parse: the scanner found invalid characters.\n" + String.join("\n", lexer.getErrors());
+        } else {
+            try {
+                Node tree = new Parser(tokens).parse();
+                text = tree.toTreeString();
+            } catch (ParseException ex) {
+                text = ex.getMessage();
+            }
+        }
+
+        JTextArea resultArea = new JTextArea(text, 30, 60);
+        resultArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        resultArea.setEditable(false);
+        JOptionPane.showMessageDialog(this, new JScrollPane(resultArea), "MatrixLang Parse Tree",
+                JOptionPane.PLAIN_MESSAGE);
+    }
 
     private void markDirty() {
         setDirty(true);
@@ -306,11 +354,11 @@ public class TextEditor extends JFrame {
     private boolean confirmDiscardUnsaved() {
         if (!dirty) return true;
         int choice = JOptionPane.showConfirmDialog(
-            this,
-            "You have unsaved changes. Discard them?",
-            "Unsaved Changes",
-            JOptionPane.YES_NO_OPTION,
-            JOptionPane.WARNING_MESSAGE
+                this,
+                "You have unsaved changes. Discard them?",
+                "Unsaved Changes",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE
         );
         return choice == JOptionPane.YES_OPTION;
     }
